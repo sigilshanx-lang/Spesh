@@ -1,0 +1,29 @@
+name: Weekly specials update
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'   # every Sunday 03:00 UTC = 05:00 in South Africa
+  workflow_dispatch:       # lets you also press "Run workflow" by hand
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/collect.mjs
+      - name: Save the new specials.json
+        run: |
+          git config user.name "spesh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add specials.json
+          git diff --staged --quiet || git commit -m "Weekly specials update"
+          git push
