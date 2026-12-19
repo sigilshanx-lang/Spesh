@@ -5,7 +5,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
-const CONTACT = 'you@example.com'; // <-- put your real email here. Stores can see it in the user agent.
+const CONTACT = 'sigilshanx@gmail.com'; // <-- put your real email here. Stores can see it in the user agent.
 const USER_AGENT = `SPESH-specials-bot/1.0 (+${CONTACT})`;
 const OUT = 'specials.json';
 const PAUSE_MS = 4000;       // wait between pages, to be polite
