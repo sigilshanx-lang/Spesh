@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPESH</title>
+<meta name="claude:search" content="SPESH is a South African grocery specials comparison app. Browse weekly specials from Checkers, Pick n Pay, Spar, OK Grocers and Woolworths, compare prices for the same product across stores, and build a shopping list that shows the cheapest store. Mobile-friendly, light and dark. Also called a catalogue or leaflet price comparer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f2ee;--card:#fff;--soft:#eef3f0;--text:#1d2b2a;--muted:#5d706e;--line:#e0e5e2;--accent:#1f7a5c;--accent-bg:#dff1e8;--gold:#f5c542;--warn-bg:#fff3cd;--warn-text:#6b5200}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121615;--card:#1c2220;--soft:#262e2b;--text:#e8eeec;--muted:#9fb1ad;--line:#333c39;--accent:#4fc59b;--accent-bg:#1f3a30;--warn-bg:#3a3213;--warn-text:#f2dd8a}}
+:root[data-theme="dark"]{--bg:#121615;--card:#1c2220;--soft:#262e2b;--text:#e8eeec;--muted:#9fb1ad;--line:#333c39;--accent:#4fc59b;--accent-bg:#1f3a30;--warn-bg:#3a3213;--warn-text:#f2dd8a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding:14px 14px 40px}
+.hidden{display:none!important}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;background:var(--accent);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .4s}
+#splash.out{opacity:0;pointer-events:none}
+#splash h1{font-size:46px;letter-spacing:4px;font-weight:800}
+#splash p{opacity:.8;font-size:13px}
+.dots{display:flex;gap:6px;margin-top:10px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4;animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:1;transform:translateY(-4px)}}
+
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+header h2{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--accent)}
+#themeBtn{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer}
+.meta{font-size:12px;color:var(--muted);margin-bottom:10px}
+.banner{background:var(--warn-bg);color:var(--warn-text);border-radius:12px;padding:8px 12px;font-size:12px;margin-bottom:10px}
+
+input[type=search],select{width:100%;padding:11px 14px;border-radius:24px;border:1px solid var(--line);background:var(--card);outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.row select{flex:1 1 140px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);padding:6px 13px;border-radius:20px;cursor:pointer;font-size:13px}
+.chips button.on{background:var(--accent-bg);color:var(--text);border-color:var(--accent);font-weight:600}
+
+.tabs{display:flex;gap:6px;margin:8px 0 12px;border-bottom:2px solid var(--line);padding-bottom:8px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:20px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--accent-bg);color:var(--text)}
+.badge{background:var(--accent);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-left:4px}
+
+.card{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.img{position:relative;width:76px;height:76px;flex:none;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden}
+.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.info{flex:1;min-width:0}
+.name{font-weight:700}
+.sub{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;background:var(--soft);border-radius:12px;padding:1px 10px;font-size:11px;font-weight:600;margin:4px 0}
+.price{font-size:19px;font-weight:800;color:var(--accent)}
+.was{font-size:12px;color:var(--muted);text-decoration:line-through;margin-left:6px}
+.best{background:var(--gold);color:#222;border-radius:10px;padding:1px 8px;font-size:10px;font-weight:800;margin-left:6px;vertical-align:middle}
+.also{font-size:11px;color:var(--muted);margin-top:4px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.btns button,.btns a{border:0;background:var(--soft);color:var(--text);border-radius:14px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}
+.btns .add.in{background:var(--accent-bg);color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+#grid.gridmode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#grid.gridmode .card{flex-direction:column;margin-bottom:0;padding:10px}
+#grid.gridmode .img{width:100%;height:110px}
+#grid.gridmode .price{font-size:17px}
+#grid.gridmode .empty{grid-column:1/-1}
+
+.li{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.save{color:var(--accent);font-size:12px;font-weight:600}
+.total{background:var(--accent-bg);border-radius:14px;padding:12px;margin-top:10px;font-weight:700}
+.total small{display:block;font-weight:400;color:var(--muted)}
+.rm{border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:80vh;overflow:auto}
+.modal h3{margin-bottom:2px}
+.cr{display:flex;justify-content:space-between;padding:10px 12px;border-radius:12px;margin-top:6px;background:var(--soft)}
+.cr.top{background:var(--accent-bg);font-weight:700}
+.cr.na{opacity:.55}
+.close{width:100%;margin-top:12px;border:0;border-radius:20px;padding:10px;background:var(--soft);cursor:pointer;font-weight:600}
+
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<div id="splash"><h1 id="splashName"></h1><p>Weekly specials, side by side</p><div class="dots"><i></i><i></i><i></i></div></div>
+
+<div class="app">
+  <header><h2 id="appName"></h2><button id="themeBtn" aria-label="Toggle dark mode">🌓</button></header>
+  <div class="meta" id="meta"></div>
+  <div class="banner hidden" id="sampleBanner">Showing <b>sample prices</b>, not real specials. Real data appears once <code>specials.json</code> is published next to this page.</div>
+
+  <input type="search" id="q" placeholder="Search milk, bread, brand or store…">
+  <div class="chips" id="stores"></div>
+  <div class="row">
+    <select id="cat"></select>
+    <select id="sort">
+      <option value="product">Sort: Product A–Z</option>
+      <option value="saving">Sort: Biggest saving</option>
+      <option value="price">Sort: Lowest price</option>
+    </select>
+    <select id="view" aria-label="View">
+      <option value="list">View: List</option>
+      <option value="grid">View: Grid</option>
+    </select>
+  </div>
+
+  <div class="tabs">
+    <button class="on" data-tab="specials">🏷️ Specials</button>
+    <button data-tab="list">🛒 My List<span class="badge" id="count">0</span></button>
+  </div>
+
+  <div id="grid"></div>
+  <div id="listView" class="hidden"></div>
+</div>
+
+<div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------- CONFIG: change the name or data location here ---------- */
+const APP_NAME = 'SPESH';            // placeholder name, change anytime
+const DATA_URL = 'specials.json';    // written weekly (Sundays) by your update job
+const STORES = ['Checkers', 'Pick n Pay', 'Spar', 'OK Grocers', 'Woolworths'];
+
+/* ---------- Expected specials.json shape ----------
+{ "updated": "2026-12-20T06:00:00Z",
+  "items": [ { "key":"clover-milk-2l", "name":"Full Cream Milk", "brand":"Clover", "size":"2L",
+               "category":"Dairy", "store":"Checkers", "price":38.99, "was":44.99,
+               "image":"https://…", "url":"https://…" } ] }
+Items from different stores with the same "key" are compared with each other. */
+
+/* ---------- Sample data (only used when specials.json is missing) ---------- */
+const SAMPLE = [
+  ['clover-milk-2l','Full Cream Milk','Clover','2L','Dairy','🥛',38.99],
+  ['sasko-white-700','White Bread','Sasko','700g','Bakery','🍞',16.99],
+  ['sasko-brown-700','Brown Bread','Sasko','700g','Bakery','🍞',16.99],
+  ['eggs-18','Large Eggs','Farm Fresh','18 pack','Dairy','🥚',54.99],
+  ['clover-butter-500','Salted Butter','Clover','500g','Dairy','🧈',79.99],
+  ['tastic-rice-2','Parboiled Rice','Tastic','2kg','Pantry','🍚',42.99],
+  ['selati-sugar-25','White Sugar','Selati','2.5kg','Pantry','🧂',49.99],
+  ['sunfoil-oil-2','Sunflower Oil','Sunfoil','2L','Pantry','🫒',69.99],
+  ['ace-maize-5','Maize Meal','Ace','5kg','Pantry','🌽',59.99],
+  ['koo-beans-410','Baked Beans','KOO','410g','Pantry','🥫',14.99],
+  ['chicken-2kg','Chicken Portions','Rainbow','2kg','Meat','🍗',89.99],
+  ['mince-1kg','Beef Mince','House brand','1kg','Meat','🥩',94.99],
+  ['five-roses-100','Tea Bags','Five Roses','100s','Drinks','🍵',39.99],
+  ['coke-2l','Cola','Coca-Cola','2L','Drinks','🥤',28.99]
+];
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h;}
+function buildSample(){
+  const out=[];
+  SAMPLE.forEach(([key,name,brand,size,category,emoji,base])=>{
+    STORES.forEach(store=>{
+      const h=hash(key+store);
+      if(h%7===0) return; // not on special at this store
+      const price=Math.round(base*(0.88+(h%26)/100))-0.01;
+      out.push({key,name,brand,size,category,emoji,store,price,was:h%3===0?Math.round(price*1.15)-0.01:null});
+    });
+  });
+  return out;
+}
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => 'R' + Number(n).toFixed(2);
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const httpUrl = u => /^https?:\/\//i.test(u||'') ? u : '';
+let toastTimer;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1500);}
+
+/* ---------- State ---------- */
+let items=[], groups={}, list=[], tab='specials';
+const f={store:'all',cat:'all',q:'',sort:'product'};
+let view='list';
+try{view=localStorage.getItem('spesh-view')==='grid'?'grid':'list';}catch(e){}
+try{list=JSON.parse(localStorage.getItem('spesh-list')||'[]');if(!Array.isArray(list))list=[];}catch(e){list=[];}
+const saveList=()=>{try{localStorage.setItem('spesh-list',JSON.stringify(list));}catch(e){}};
+
+/* ---------- Load data ---------- */
+async function load(){
+  try{
+    // The ?w= value changes every week so cached copies refresh on their own.
+    const week=Math.floor(Date.now()/604800000);
+    const r=await fetch(DATA_URL+'?w='+week,{signal:AbortSignal.timeout(8000)});
+    if(!r.ok) throw new Error('missing');
+    const d=await r.json();
+    const clean=(d.items||[]).map(i=>({
+      key:i.key||slug([i.brand,i.name,i.size].join(' ')),
+      name:String(i.name||''),brand:String(i.brand||''),size:String(i.size||''),
+      category:String(i.category||'Other'),store:String(i.store||''),
+      price:parseFloat(i.price),was:i.was?parseFloat(i.was):null,
+      image:httpUrl(i.image),url:httpUrl(i.url),emoji:i.emoji||'🛒'
+    })).filter(i=>i.name&&i.store&&i.price>0);
+    if(!clean.length) throw new Error('empty');
+    return {items:clean,updated:d.updated,sample:false};
+  }catch(e){
+    return {items:buildSample(),updated:null,sample:true};
+  }
+}
+
+function index(){
+  groups={};
+  items.forEach(i=>{i.id=i.key+'|'+i.store;(groups[i.key]=groups[i.key]||[]).push(i);});
+}
+const minPrice=key=>Math.min(...groups[key].map(x=>x.price));
+const maxPrice=key=>Math.max(...groups[key].map(x=>x.price));
+
+/* ---------- Filters ---------- */
+function buildFilters(){
+  const stores=[...new Set(items.map(i=>i.store))].sort();
+  $('stores').innerHTML=['all',...stores].map(s=>`<button data-store="${esc(s)}" class="${f.store===s?'on':''}">${s==='all'?'All stores':esc(s)}</button>`).join('');
+  const cats=[...new Set(items.map(i=>i.category))].sort();
+  $('cat').innerHTML='<option value="all">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+}
+function visible(){
+  const q=f.q.toLowerCase();
+  const a=items.filter(i=>(f.store==='all'||i.store===f.store)&&(f.cat==='all'||i.category===f.cat)&&(!q||(i.name+' '+i.brand+' '+i.store).toLowerCase().includes(q)));
+  const saving=i=>maxPrice(i.key)-i.price;
+  if(f.sort==='price') a.sort((x,y)=>x.price-y.price);
+  else if(f.sort==='saving') a.sort((x,y)=>saving(y)-saving(x));
+  else a.sort((x,y)=>x.name.localeCompare(y.name)||x.price-y.price);
+  return a;
+}
+
+/* ---------- Render: specials ---------- */
+function imgBox(i){
+  return `<div class="img"><span>${esc(i.emoji||'🛒')}</span>${i.image?`<img src="${esc(i.image)}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer">`:''}</div>`;
+}
+function renderSpecials(){
+  const a=visible();
+  if(!a.length){$('grid').innerHTML='<div class="empty">No specials found.<br>Try a different search or filter.</div>';return;}
+  $('grid').innerHTML=a.map(i=>{
+    const g=groups[i.key], isBest=g.length>1&&i.price===minPrice(i.key);
+    const others=g.filter(x=>x.store!==i.store).sort((x,y)=>x.price-y.price);
+    const inList=list.includes(i.id);
+    return `<div class="card">${imgBox(i)}<div class="info">
+      <div class="name">${esc(i.name)}</div>
+      <div class="sub">${esc(i.brand)}${i.brand&&i.size?' · ':''}${esc(i.size)}</div>
+      <span class="tag">${esc(i.store)}</span>
+      <div><span class="price">${money(i.price)}</span>${i.was?`<span class="was">${money(i.was)}</span>`:''}${isBest?'<span class="best">BEST PRICE</span>':''}</div>
+      ${others.length?`<div class="also">Also: ${others.map(o=>esc(o.store)+' '+money(o.price)).join(' · ')}</div>`:''}
+      <div class="btns">
+        <button class="add ${inList?'in':''}" data-act="add" data-id="${esc(i.id)}">${inList?'✓ In list':'+ Add'}</button>
+        ${g.length>1?`<button data-act="cmp" data-id="${esc(i.id)}">Compare</button>`:''}
+        ${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">View at store</a>`:''}
+      </div></div></div>`;
+  }).join('');
+}
+
+/* ---------- Render: list ---------- */
+function renderList(){
+  const rows=list.map(id=>items.find(i=>i.id===id)).filter(Boolean);
+  $('count').textContent=rows.length;
+  if(!rows.length){$('listView').innerHTML='<div class="empty">Your list is empty.<br>Add items from the Specials tab.</div>';return;}
+  let total=0,cheapest=0;
+  const html=rows.map(i=>{
+    const min=minPrice(i.key), alt=groups[i.key].find(x=>x.price===min);
+    total+=i.price; cheapest+=min;
+    const tip=min<i.price?`<div class="save">Save ${money(i.price-min)} at ${esc(alt.store)}</div>`:'<div class="save">Cheapest store ✓</div>';
+    return `<div class="li"><div><div class="name">${esc(i.name)}</div><div class="sub">${esc(i.brand)} ${esc(i.size)} · ${esc(i.store)} · ${money(i.price)}</div>${tip}</div><button class="rm" data-act="rm" data-id="${esc(i.id)}">Remove</button></div>`;
+  }).join('');
+  $('listView').innerHTML=html+`<div class="total">Total: ${money(total)}<small>${cheapest<total?`Buying each at its cheapest store: ${money(cheapest)} (save ${money(total-cheapest)})`:'You already have the cheapest prices.'}</small></div>`;
+}
+function refresh(){ if(tab==='specials') renderSpecials(); else renderList(); $('count').textContent=list.filter(id=>items.some(i=>i.id===id)).length; }
+
+/* ---------- Compare modal ---------- */
+function openCompare(id){
+  const i=items.find(x=>x.id===id); if(!i) return;
+  const g=groups[i.key].slice().sort((a,b)=>a.price-b.price), min=g[0].price;
+  const missing=STORES.filter(s=>!g.some(x=>x.store===s));
+  $('modal').innerHTML=`<h3>${esc(i.name)}</h3><div class="sub">${esc(i.brand)} ${esc(i.size)}</div>`
+    +g.map(x=>`<div class="cr ${x.price===min?'top':''}"><span>${esc(x.store)}${x.store===i.store?' (this one)':''}${x.price===min?' 👑':''}</span><span>${money(x.price)}</span></div>`).join('')
+    +missing.map(s=>`<div class="cr na"><span>${esc(s)}</span><span>No special</span></div>`).join('')
+    +'<button class="close" data-act="close">Close</button>';
+  $('overlay').classList.remove('hidden');
+}
+const closeModal=()=>$('overlay').classList.add('hidden');
+
+/* ---------- Events ---------- */
+function bind(){
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act],[data-store],[data-tab]'); if(!b) { if(e.target===$('overlay')) closeModal(); return; }
+    const act=b.dataset.act, id=b.dataset.id;
+    if(act==='add'||act==='rm'){
+      const k=list.indexOf(id);
+      if(k>-1){list.splice(k,1);toast('Removed from list');} else {list.push(id);toast('Added to list');}
+      saveList(); refresh();
+    } else if(act==='cmp') openCompare(id);
+    else if(act==='close') closeModal();
+    else if(b.dataset.store!==undefined){
+      f.store=b.dataset.store;
+      document.querySelectorAll('#stores button').forEach(x=>x.classList.toggle('on',x.dataset.store===f.store));
+      refresh();
+    } else if(b.dataset.tab){
+      tab=b.dataset.tab;
+      document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
+      $('grid').classList.toggle('hidden',tab!=='specials'); $('listView').classList.toggle('hidden',tab!=='list');
+      refresh();
+    }
+  });
+  // product images that fail to load fall back to the emoji underneath
+  $('grid').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
+  let t; $('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{f.q=e.target.value.trim();if(tab==='specials')renderSpecials();},200);});
+  $('cat').addEventListener('change',e=>{f.cat=e.target.value;if(tab==='specials')renderSpecials();});
+  $('sort').addEventListener('change',e=>{f.sort=e.target.value;if(tab==='specials')renderSpecials();});
+  $('view').addEventListener('change',e=>{
+    view=e.target.value==='grid'?'grid':'list';
+    $('grid').classList.toggle('gridmode',view==='grid');
+    try{localStorage.setItem('spesh-view',view);}catch(err){}
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  $('themeBtn').addEventListener('click',()=>{
+    const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme=dark?'light':'dark';
+  });
+}
+
+/* ---------- Start ---------- */
+function nextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));return d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'short'});}
+async function start(){
+  document.title=APP_NAME; $('appName').textContent=APP_NAME; $('splashName').textContent=APP_NAME;
+  bind();
+  const [data]=await Promise.all([load(),new Promise(r=>setTimeout(r,900))]);
+  items=data.items; index(); buildFilters();
+  $('view').value=view; $('grid').classList.toggle('gridmode',view==='grid');
+  $('sampleBanner').classList.toggle('hidden',!data.sample);
+  const upd=data.updated&&!isNaN(new Date(data.updated))?'Updated '+new Date(data.updated).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})+' · ':'';
+  $('meta').textContent=upd+'Refreshes every Sunday (next: '+nextSunday()+')';
+  refresh();
+  $('splash').classList.add('out');
+  setTimeout(()=>$('splash').remove(),500);
+}
+start();
+})();
+</script>
+</body>
+</html>
